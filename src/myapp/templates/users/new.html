@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo usuario — My App{% endblock %}
+
+{% block content %}
+  <h1>Nuevo usuario</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul>
+        {% for category, message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <form method="post" action="{{ url_for('users.create') }}">
+    <div>
+      <label for="name">Nombre</label>
+      <input id="name" type="text" name="name" required>
+    </div>
+
+    <div>
+      <label for="codigo_usuario">Código de usuario (opcional)</label>
+      <input id="codigo_usuario" type="text" name="codigo_usuario">
+    </div>
+
+    <button type="submit">Guardar</button>
+  </form>
+
+  <p><a href="{{ url_for('users.index') }}">Volver al listado</a></p>
+{% endblock %}

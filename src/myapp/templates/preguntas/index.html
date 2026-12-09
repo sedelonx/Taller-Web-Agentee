@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Preguntas — My App{% endblock %}
+
+{% block content %}
+  <h1>Preguntas</h1>
+
+  <p><a href="{{ url_for('preguntas.new') }}">Nueva pregunta</a></p>
+
+  {% if preguntas %}
+    <ul>
+      {% for pregunta in preguntas %}
+        <li>
+          <a href="{{ url_for('preguntas.detail', pregunta_id=pregunta.id) }}">
+            {{ pregunta.titulo }}
+          </a>
+          {% if pregunta.autor %}
+            <span>— por {{ pregunta.autor.name if pregunta.autor.name is defined else pregunta.autor }}</span>
+          {% endif %}
+          — <a href="{{ url_for('preguntas.edit', pregunta_id=pregunta.id) }}">Editar</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No hay preguntas cargadas.</p>
+  {% endif %}
+{% endblock %}

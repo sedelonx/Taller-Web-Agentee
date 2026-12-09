@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.name }} — My App{% endblock %}
+
+{% block content %}
+  <h1>{{ user.name }}</h1>
+
+  <p><strong>ID:</strong> {{ user.id }}</p>
+  <p><strong>Código de usuario:</strong> {{ user.codigo_usuario or "Sin código" }}</p>
+
+  <p>
+    <a href="{{ url_for('users.edit', user_id=user.id) }}">Editar</a>
+  </p>
+
+  <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}">
+    <button type="submit">Eliminar</button>
+  </form>
+
+  <p><a href="{{ url_for('users.index') }}">Volver al listado</a></p>
+{% endblock %}

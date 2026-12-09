@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{{ pregunta.titulo }} — My App{% endblock %}
+
+{% block content %}
+  <h1>{{ pregunta.titulo }}</h1>
+
+  {% if pregunta.autor %}
+    <p><strong>Autor:</strong> {{ pregunta.autor.name if pregunta.autor.name is defined else pregunta.autor }}</p>
+  {% endif %}
+
+  <div>
+    <p>{{ pregunta.cuerpo }}</p>
+  </div>
+
+  <p>
+    <a href="{{ url_for('preguntas.edit', pregunta_id=pregunta.id) }}">Editar</a>
+  </p>
+
+  <form method="post" action="{{ url_for('preguntas.delete', pregunta_id=pregunta.id) }}">
+    <button type="submit">Eliminar pregunta</button>
+  </form>
+
+  <hr>
+
+  <h2>Respuestas</h2>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul>
+        {% for category, message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  {% if pregunta.respuestas %}
+    <ul>
+      {% for respuesta in pregunta.respuestas %}
+        <li>
+          <p>{{ respuesta.cuerpo }}</p>
+          {% if respuesta.autor %}
+            <small>Por {{ respuesta.autor.name if respuesta.autor.name is defined else respuesta.autor }}</small>
+          {% endif %}
+          <form
+            method="post"
+            action="{{ url_for('preguntas.delete_respuesta', pregunta_id=pregunta.id, respuesta_id=respuesta.id) }}"
+          >
+            <button type="submit">Eliminar respuesta</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Todavía no hay respuestas.</p>
+  {% endif %}
+
+  <h3>Agregar respuesta</h3>
+  <form method="post" action="{{ url_for('preguntas.add_respuesta', pregunta_id=pregunta.id) }}">
+    <div>
+      <label for="respuesta_cuerpo">Respuesta</label>
+      <textarea id="respuesta_cuerpo" name="cuerpo" rows="3" required></textarea>
+    </div>
+
+    <div>
+      <label for="respuesta_autor_id">Autor</label>
+      <select id="respuesta_autor_id" name="autor_id" required>
+        <option value="">Seleccioná un autor</option>
+        {% for autor in autores %}
+          <option value="{{ autor.id }}">
+            {{ autor.name if autor.name is defined else autor }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit">Responder</button>
+  </form>
+
+  <p><a href="{{ url_for('preguntas.index') }}">Volver al listado</a></p>
+{% endblock %}
