@@ -22,11 +22,6 @@
     </div>
 
     <div>
-      <label for="cuerpo">Contenido</label>
-      <textarea id="cuerpo" name="cuerpo" rows="5" required></textarea>
-    </div>
-
-    <div>
       <label for="autor_id">Autor</label>
       <select id="autor_id" name="autor_id" required>
         <option value="">Seleccioná un autor</option>
@@ -37,6 +32,28 @@
         {% endfor %}
       </select>
     </div>
+
+    <div>
+      <label for="categoria">Categoría</label>
+      <select id="categoria" name="categoria" required>
+        <option value="">Seleccioná una categoría</option>
+        {% for cat in categorias %}
+          <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if etiquetas %}
+      <fieldset>
+        <legend>Etiquetas</legend>
+        {% for etiqueta in etiquetas %}
+          <label>
+            <input type="checkbox" name="etiqueta_ids" value="{{ etiqueta.id }}">
+            {{ etiqueta.descripcion }}
+          </label>
+        {% endfor %}
+      </fieldset>
+    {% endif %}
 
     <button type="submit">Publicar</button>
   </form>

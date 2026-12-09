@@ -14,6 +14,9 @@
           <a href="{{ url_for('preguntas.detail', pregunta_id=pregunta.id) }}">
             {{ pregunta.titulo }}
           </a>
+          {% if pregunta.categoria %}
+            <span>[{{ pregunta.categoria.descripcion }}]</span>
+          {% endif %}
           {% if pregunta.autor %}
             <span>— por {{ pregunta.autor.name if pregunta.autor.name is defined else pregunta.autor }}</span>
           {% endif %}

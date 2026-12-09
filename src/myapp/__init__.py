@@ -13,8 +13,10 @@ def create_app(config_class=Config):
 
     from myapp.api.health import health_bp
     from myapp.web.users import users_bp
+    from myapp.web.preguntas import preguntas_bp
 
     app.register_blueprint(health_bp)
     app.register_blueprint(users_bp)
+    app.register_blueprint(preguntas_bp)
 
     return app

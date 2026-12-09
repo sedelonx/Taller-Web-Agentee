@@ -22,9 +22,36 @@
     </div>
 
     <div>
-      <label for="cuerpo">Contenido</label>
-      <textarea id="cuerpo" name="cuerpo" rows="5" required>{{ pregunta.cuerpo }}</textarea>
+      <label for="categoria">Categoría</label>
+      <select id="categoria" name="categoria" required>
+        {% for cat in categorias %}
+          <option
+            value="{{ cat }}"
+            {% if pregunta.categoria and pregunta.categoria.descripcion.lower() == cat %}selected{% endif %}
+          >
+            {{ cat }}
+          </option>
+        {% endfor %}
+      </select>
     </div>
+
+    {% if etiquetas %}
+      {% set seleccionadas = pregunta.etiquetas | map(attribute='id') | list %}
+      <fieldset>
+        <legend>Etiquetas</legend>
+        {% for etiqueta in etiquetas %}
+          <label>
+            <input
+              type="checkbox"
+              name="etiqueta_ids"
+              value="{{ etiqueta.id }}"
+              {% if etiqueta.id in seleccionadas %}checked{% endif %}
+            >
+            {{ etiqueta.descripcion }}
+          </label>
+        {% endfor %}
+      </fieldset>
+    {% endif %}
 
     <button type="submit">Actualizar</button>
   </form>
