@@ -1,13 +1,35 @@
+from pathlib import Path
+from shutil import copyfile
+
 from flask import Flask, redirect, url_for
 
 from myapp.config import Config
 from myapp.extensions import db, server_session
 
 
+def _prepare_default_database(app):
+    """Crear una base local vacía a partir de la plantilla versionada."""
+    if app.config["SQLALCHEMY_DATABASE_URI"] != "sqlite:///app.db":
+        return
+
+    instance_path = Path(app.instance_path)
+    instance_path.mkdir(parents=True, exist_ok=True)
+
+    database_path = instance_path / "app.db"
+    template_path = instance_path / "app.default.db"
+
+    if template_path.exists() and (
+        not database_path.exists() or database_path.stat().st_size == 0
+    ):
+        copyfile(template_path, database_path)
+
+
 def create_app(config_class=Config):
     app = Flask(__name__)
 
     app.config.from_object(config_class)
+
+    _prepare_default_database(app)
 
     db.init_app(app)
 

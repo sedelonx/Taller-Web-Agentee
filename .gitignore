@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Secretos y base de datos local
+.env
+src/instance/*.db
+src/instance/*.db-*
+# La plantilla vacía sí se versiona.
+!src/instance/app.default.db

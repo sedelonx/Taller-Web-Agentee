@@ -10,6 +10,18 @@ uv run alembic upgrade head
 uv run flask --app myapp run --debug
 ```
 
+La base local `src/instance/app.db` no se versiona. El repositorio incluye una
+plantilla vacía, `src/instance/app.default.db`; al iniciar la app, si `app.db`
+no existe, se copia automáticamente. Así cada clon arranca con una base vacía y
+los datos locales nunca se suben a Git.
+
+Si ya tenés una base de una versión anterior, podés aplicarle las migraciones
+pendientes sin borrar los datos:
+
+```sh
+uv run alembic upgrade head
+```
+
 ## Login
 
 La aplicación usa sesiones del lado del servidor persistidas en la base de
