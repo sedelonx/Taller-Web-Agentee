@@ -1,0 +1,28 @@
+/* Foro antiguo: gris, bordes y botones clásicos. */
+body { margin: 0; padding: 16px; background: #dcdcdc; color: #111; font: 14px/1.45 Verdana, Arial, sans-serif; }
+a { color: #000080; }
+a:visited { color: #551a8b; }
+
+header, main { max-width: 900px; margin: 0 auto 14px; }
+header { padding: 10px 14px; background: #f4f4f4; border: 1px solid #808080; }
+main { padding: 16px; background: #fff; border: 1px solid #808080; }
+
+nav { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+header form, .votos form { margin: 0; }
+
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; }
+h1 { margin-top: 0; font-size: 24px; }
+h2 { padding-bottom: 4px; font-size: 19px; border-bottom: 1px solid #999; }
+hr { margin: 16px 0; border: 0; border-top: 1px solid #999; }
+
+main ul { padding-left: 0; list-style: none; }
+main ul li { margin-bottom: 10px; padding: 8px 10px; background: #f7f7f7; border: 1px solid #b0b0b0; }
+
+input, textarea, select { padding: 2px 4px; font: inherit; background: #fff; border: 2px inset #d4d0c8; }
+textarea { width: 100%; max-width: 640px; }
+button { padding: 3px 9px; font: inherit; background: #d4d0c8; border: 2px outset #f4f4f4; cursor: pointer; }
+button:active { border-style: inset; }
+button[aria-pressed="true"] { background: #c0c0ff; font-weight: bold; }
+
+.votos { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+small { color: #555; }
