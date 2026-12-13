@@ -5,6 +5,39 @@
 {% block content %}
   <h1>{{ pregunta.titulo }}</h1>
 
+  {% set voto = pregunta.voto_de(g.user.id) %}
+  <div class="votos">
+    <form
+      method="post"
+      action="{{ url_for('preguntas.votar', pregunta_id=pregunta.id, sentido='positivo') }}"
+    >
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button
+        type="submit"
+        title="Votar positivo"
+        {% if voto and voto.positivo %}aria-pressed="true"{% endif %}
+      >
+        +1
+      </button>
+    </form>
+
+    <strong>Puntaje: {{ pregunta.puntaje }}</strong>
+
+    <form
+      method="post"
+      action="{{ url_for('preguntas.votar', pregunta_id=pregunta.id, sentido='negativo') }}"
+    >
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button
+        type="submit"
+        title="Votar negativo"
+        {% if voto and not voto.positivo %}aria-pressed="true"{% endif %}
+      >
+        -1
+      </button>
+    </form>
+  </div>
+
   <p><strong>Fecha:</strong> {{ pregunta.fecha_pub }}</p>
   {% if pregunta.categoria %}
     <p><strong>Categoría:</strong> {{ pregunta.categoria.descripcion }}</p>
@@ -15,19 +48,19 @@
   {% if pregunta.etiquetas %}
     <p>
       <strong>Etiquetas:</strong>
-      {% for etiqueta in pregunta.etiquetas %}
-        <span>{{ etiqueta.descripcion }}{% if not loop.last %}, {% endif %}</span>
-      {% endfor %}
+      {{ pregunta.etiquetas | map(attribute='descripcion') | join(', ') }}
     </p>
   {% endif %}
 
-  <p>
-    <a href="{{ url_for('preguntas.edit', pregunta_id=pregunta.id) }}">Editar</a>
-  </p>
+  {% if pregunta.autor_id == g.user.id %}
+    <p>
+      <a href="{{ url_for('preguntas.edit', pregunta_id=pregunta.id) }}">Editar</a>
+    </p>
 
-  <form method="post" action="{{ url_for('preguntas.delete', pregunta_id=pregunta.id) }}">
-    <button type="submit">Eliminar pregunta</button>
-  </form>
+    <form method="post" action="{{ url_for('preguntas.delete', pregunta_id=pregunta.id) }}">
+      <button type="submit">Eliminar pregunta</button>
+    </form>
+  {% endif %}
 
   <hr>
 
@@ -43,37 +76,76 @@
     {% endif %}
   {% endwith %}
 
-  {% if pregunta.respuestas %}
+  {% if respuestas %}
     <ul>
-      {% for respuesta in pregunta.respuestas %}
+      {% for respuesta in respuestas %}
+        {% set es_elegida = respuesta.accepted or pregunta.rta_elegida_id == respuesta.id %}
+        {% set voto_respuesta = respuesta.voto_de(g.user.id) %}
         <li>
+          {% if es_elegida %}
+            <p><strong>✓ Elegida</strong></p>
+          {% endif %}
+
           <p>{{ respuesta.cuerpo }}</p>
+
+          <div class="votos">
+            <form
+              method="post"
+              action="{{ url_for('preguntas.votar_respuesta', pregunta_id=pregunta.id, respuesta_id=respuesta.id, sentido='positivo') }}"
+            >
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button
+                type="submit"
+                title="Votar positivo para esta respuesta"
+                {% if voto_respuesta and voto_respuesta.positivo %}aria-pressed="true"{% endif %}
+              >
+                +1
+              </button>
+            </form>
+
+            <strong>Puntaje: {{ respuesta.puntaje }}</strong>
+
+            <form
+              method="post"
+              action="{{ url_for('preguntas.votar_respuesta', pregunta_id=pregunta.id, respuesta_id=respuesta.id, sentido='negativo') }}"
+            >
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button
+                type="submit"
+                title="Votar negativo para esta respuesta"
+                {% if voto_respuesta and not voto_respuesta.positivo %}aria-pressed="true"{% endif %}
+              >
+                -1
+              </button>
+            </form>
+          </div>
+
           <small>
-            Tipo: {{ respuesta.subtipo }}
-            {% if respuesta.modelo %}({{ respuesta.modelo.value }}){% endif %}
             {% if respuesta.autor %}
-              — Por {{ respuesta.autor.name if respuesta.autor.name is defined else respuesta.autor }}
+              Por {{ respuesta.autor.name if respuesta.autor.name is defined else respuesta.autor }}
             {% endif %}
-            {% if respuesta.accepted %}
-              — <strong>Aceptada</strong>
+            {% if es_elegida %}
+              — <strong>Elegida por el autor</strong>
             {% endif %}
           </small>
 
-          {% if not respuesta.accepted %}
+          {% if pregunta.autor_id == g.user.id and not es_elegida %}
             <form
               method="post"
               action="{{ url_for('preguntas.accept_respuesta', pregunta_id=pregunta.id, respuesta_id=respuesta.id) }}"
             >
-              <button type="submit">Marcar aceptada</button>
+              <button type="submit">Elegir esta respuesta</button>
             </form>
           {% endif %}
 
-          <form
-            method="post"
-            action="{{ url_for('preguntas.delete_respuesta', pregunta_id=pregunta.id, respuesta_id=respuesta.id) }}"
-          >
-            <button type="submit">Eliminar respuesta</button>
-          </form>
+          {% if respuesta.autor_id == g.user.id or pregunta.autor_id == g.user.id %}
+            <form
+              method="post"
+              action="{{ url_for('preguntas.delete_respuesta', pregunta_id=pregunta.id, respuesta_id=respuesta.id) }}"
+            >
+              <button type="submit">Eliminar respuesta</button>
+            </form>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>
@@ -89,34 +161,7 @@
     </div>
 
     <div>
-      <label for="respuesta_autor_id">Autor</label>
-      <select id="respuesta_autor_id" name="autor_id" required>
-        <option value="">Seleccioná un autor</option>
-        {% for autor in autores %}
-          <option value="{{ autor.id }}">
-            {{ autor.name if autor.name is defined else autor }}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <div>
-      <label for="respuesta_subtipo">Tipo de respuesta</label>
-      <select id="respuesta_subtipo" name="subtipo">
-        <option value="respuesta_usuario">Usuario</option>
-        <option value="respuesta_agente">Agente</option>
-        <option value="respuesta_generada">Generada (IA)</option>
-      </select>
-    </div>
-
-    <div>
-      <label for="respuesta_modelo">Modelo (si es generada)</label>
-      <select id="respuesta_modelo" name="modelo">
-        <option value="">Ninguno</option>
-        {% for m in tipos_modelo %}
-          <option value="{{ m }}">{{ m }}</option>
-        {% endfor %}
-      </select>
+      <p><strong>Autor:</strong> {{ g.user.name }}</p>
     </div>
 
     <button type="submit">Responder</button>

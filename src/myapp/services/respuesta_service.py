@@ -27,6 +27,9 @@ def crear_respuesta(
         "pregunta_id": pregunta_id,
         "cuerpo": cuerpo,
         "autor_id": autor_id,
+        # ``RespuestaAbs`` redefine el discriminador polimórfico a ``subtipo``,
+        # por lo que hay que completar a mano el ``tipo`` de la tabla base.
+        "tipo": "respuesta_abs",
     }
 
     if clase is RespuestaGenerada and modelo:
@@ -40,9 +43,30 @@ def crear_respuesta(
 
 def eliminar_respuesta(respuesta_id: int) -> None:
     respuesta = db.session.get(RespuestaAbs, respuesta_id)
-    if respuesta is not None:
-        db.session.delete(respuesta)
-        db.session.commit()
+    if respuesta is None:
+        return
+
+    pregunta = respuesta.pregunta
+    if pregunta is not None and pregunta.rta_elegida_id == respuesta.id:
+        pregunta.rta_elegida_id = None
+
+    db.session.delete(respuesta)
+    db.session.commit()
+
+
+def respuestas_ordenadas(pregunta: Pregunta) -> list[RespuestaAbs]:
+    """Devuelve las respuestas con la elegida primero y luego por id."""
+    elegida_id = pregunta.rta_elegida_id
+
+    def clave(respuesta: RespuestaAbs) -> tuple[int, int]:
+        es_elegida = respuesta.accepted or respuesta.id == elegida_id
+        return (0 if es_elegida else 1, respuesta.id)
+
+    return sorted(pregunta.respuestas, key=clave)
+
+
+def obtener_respuesta(respuesta_id: int) -> RespuestaAbs | None:
+    return db.session.get(RespuestaAbs, respuesta_id)
 
 
 def marcar_respuesta_aceptada(pregunta: Pregunta, respuesta_id: int) -> None:

@@ -2,6 +2,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from myapp.services.user_service import (
     actualizar_usuario,
+    buscar_usuario_por_email,
     crear_usuario,
     eliminar_usuario,
     listar_usuarios,
@@ -34,13 +35,24 @@ def new():
 @users_bp.post("/")
 def create():
     name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower() or None
     codigo_usuario = request.form.get("codigo_usuario", "").strip() or None
+    password = request.form.get("password", "")
 
     if not name:
         flash("El nombre es obligatorio.", "info")
         return render_template("users/new.html"), 400
 
-    user = crear_usuario(name=name, codigo_usuario=codigo_usuario)
+    if email and buscar_usuario_por_email(email) is not None:
+        flash("Ya existe un usuario con ese email.", "info")
+        return render_template("users/new.html"), 400
+
+    user = crear_usuario(
+        name=name,
+        codigo_usuario=codigo_usuario,
+        password=password or None,
+        email=email,
+    )
     return redirect(url_for("users.detail", user_id=user.id))
 
 
@@ -60,13 +72,26 @@ def edit(user_id: int):
 def update(user_id: int):
     user = _buscar_o_404(user_id)
     name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower() or None
     codigo_usuario = request.form.get("codigo_usuario", "").strip() or None
+    password = request.form.get("password", "")
 
     if not name:
         flash("El nombre es obligatorio.", "info")
         return render_template("users/edit.html", user=user), 400
 
-    actualizar_usuario(user=user, name=name, codigo_usuario=codigo_usuario)
+    existente = buscar_usuario_por_email(email) if email else None
+    if existente is not None and existente.id != user.id:
+        flash("Ya existe otro usuario con ese email.", "info")
+        return render_template("users/edit.html", user=user), 400
+
+    actualizar_usuario(
+        user=user,
+        name=name,
+        codigo_usuario=codigo_usuario,
+        password=password or None,
+        email=email,
+    )
     return redirect(url_for("users.detail", user_id=user.id))
 
 

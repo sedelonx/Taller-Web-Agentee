@@ -22,15 +22,7 @@
     </div>
 
     <div>
-      <label for="autor_id">Autor</label>
-      <select id="autor_id" name="autor_id" required>
-        <option value="">Seleccioná un autor</option>
-        {% for autor in autores %}
-          <option value="{{ autor.id }}">
-            {{ autor.name if autor.name is defined else autor }}
-          </option>
-        {% endfor %}
-      </select>
+      <p><strong>Autor:</strong> {{ g.user.name }}</p>
     </div>
 
     <div>
@@ -43,17 +35,23 @@
       </select>
     </div>
 
-    {% if etiquetas %}
-      <fieldset>
-        <legend>Etiquetas</legend>
-        {% for etiqueta in etiquetas %}
-          <label>
-            <input type="checkbox" name="etiqueta_ids" value="{{ etiqueta.id }}">
-            {{ etiqueta.descripcion }}
-          </label>
-        {% endfor %}
-      </fieldset>
-    {% endif %}
+    <div>
+      <label for="etiquetas">Etiquetas (separadas por coma)</label>
+      <input
+        id="etiquetas"
+        type="text"
+        name="etiquetas"
+        placeholder="motor, cocina, reparación"
+        list="etiquetas-existentes"
+      >
+      {% if etiquetas %}
+        <datalist id="etiquetas-existentes">
+          {% for etiqueta in etiquetas %}
+            <option value="{{ etiqueta.descripcion }}"></option>
+          {% endfor %}
+        </datalist>
+      {% endif %}
+    </div>
 
     <button type="submit">Publicar</button>
   </form>

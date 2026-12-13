@@ -10,7 +10,40 @@
   {% if preguntas %}
     <ul>
       {% for pregunta in preguntas %}
+        {% set voto = pregunta.voto_de(g.user.id) %}
         <li>
+          <div class="votos">
+            <form
+              method="post"
+              action="{{ url_for('preguntas.votar', pregunta_id=pregunta.id, sentido='positivo') }}"
+            >
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button
+                type="submit"
+                title="Votar positivo"
+                {% if voto and voto.positivo %}aria-pressed="true"{% endif %}
+              >
+                +1
+              </button>
+            </form>
+
+            <strong>{{ pregunta.puntaje }}</strong>
+
+            <form
+              method="post"
+              action="{{ url_for('preguntas.votar', pregunta_id=pregunta.id, sentido='negativo') }}"
+            >
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button
+                type="submit"
+                title="Votar negativo"
+                {% if voto and not voto.positivo %}aria-pressed="true"{% endif %}
+              >
+                -1
+              </button>
+            </form>
+          </div>
+
           <a href="{{ url_for('preguntas.detail', pregunta_id=pregunta.id) }}">
             {{ pregunta.titulo }}
           </a>
@@ -20,7 +53,15 @@
           {% if pregunta.autor %}
             <span>— por {{ pregunta.autor.name if pregunta.autor.name is defined else pregunta.autor }}</span>
           {% endif %}
-          — <a href="{{ url_for('preguntas.edit', pregunta_id=pregunta.id) }}">Editar</a>
+          {% if pregunta.etiquetas %}
+            <span>
+              — Etiquetas:
+              {{ pregunta.etiquetas | map(attribute='descripcion') | join(', ') }}
+            </span>
+          {% endif %}
+          {% if pregunta.autor_id == g.user.id %}
+            — <a href="{{ url_for('preguntas.edit', pregunta_id=pregunta.id) }}">Editar</a>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>

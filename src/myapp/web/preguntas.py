@@ -1,6 +1,16 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+import re
 
-from myapp.models import TipoRta
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+
 from myapp.services.pregunta_service import (
     CATEGORIAS_PREDETERMINADAS,
     actualizar_pregunta,
@@ -14,8 +24,10 @@ from myapp.services.respuesta_service import (
     crear_respuesta,
     eliminar_respuesta,
     marcar_respuesta_aceptada,
+    obtener_respuesta,
+    respuestas_ordenadas,
 )
-from myapp.services.user_service import listar_usuarios
+from myapp.services.voto_service import votar as registrar_voto
 
 preguntas_bp = Blueprint("preguntas", __name__, url_prefix="/preguntas")
 
@@ -25,6 +37,22 @@ def _buscar_pregunta_o_404(pregunta_id: int):
     if pregunta is None:
         abort(404)
     return pregunta
+
+
+def _exigir_autor(pregunta) -> None:
+    """Solo el autor de la pregunta puede modificarla."""
+    if pregunta.autor_id != g.user.id:
+        abort(403)
+
+
+def _parsear_etiquetas(texto: str) -> list[str]:
+    return [parte.strip() for parte in re.split(r"[,\n;]+", texto) if parte.strip()]
+
+
+def _redireccion_segura(destino: str | None) -> str | None:
+    if destino and destino.startswith("/") and not destino.startswith("//"):
+        return destino
+    return None
 
 
 @preguntas_bp.get("")
@@ -38,7 +66,6 @@ def index():
 def new():
     return render_template(
         "preguntas/new.html",
-        autores=listar_usuarios(),
         categorias=CATEGORIAS_PREDETERMINADAS,
         etiquetas=listar_etiquetas(),
     )
@@ -48,16 +75,14 @@ def new():
 @preguntas_bp.post("/")
 def create():
     titulo = request.form.get("titulo", "").strip()
-    autor_id = request.form.get("autor_id", type=int)
     categoria = request.form.get("categoria", "").strip()
-    etiqueta_ids = request.form.getlist("etiqueta_ids", type=int)
+    etiquetas = _parsear_etiquetas(request.form.get("etiquetas", ""))
 
-    if not titulo or not autor_id or categoria not in CATEGORIAS_PREDETERMINADAS:
-        flash("Título, autor y categoría válida son obligatorios.", "info")
+    if not titulo or categoria not in CATEGORIAS_PREDETERMINADAS:
+        flash("Título y categoría válida son obligatorios.", "info")
         return (
             render_template(
                 "preguntas/new.html",
-                autores=listar_usuarios(),
                 categorias=CATEGORIAS_PREDETERMINADAS,
                 etiquetas=listar_etiquetas(),
             ),
@@ -66,9 +91,9 @@ def create():
 
     pregunta = crear_pregunta(
         titulo=titulo,
-        autor_id=autor_id,
+        autor_id=g.user.id,
         categoria_nombre=categoria,
-        etiqueta_ids=etiqueta_ids,
+        etiquetas=etiquetas,
     )
     return redirect(url_for("preguntas.detail", pregunta_id=pregunta.id))
 
@@ -79,14 +104,14 @@ def detail(pregunta_id: int):
     return render_template(
         "preguntas/detail.html",
         pregunta=pregunta,
-        autores=listar_usuarios(),
-        tipos_modelo=[m.value for m in TipoRta],
+        respuestas=respuestas_ordenadas(pregunta),
     )
 
 
 @preguntas_bp.get("/<int:pregunta_id>/edit")
 def edit(pregunta_id: int):
     pregunta = _buscar_pregunta_o_404(pregunta_id)
+    _exigir_autor(pregunta)
     return render_template(
         "preguntas/edit.html",
         pregunta=pregunta,
@@ -98,9 +123,11 @@ def edit(pregunta_id: int):
 @preguntas_bp.post("/<int:pregunta_id>")
 def update(pregunta_id: int):
     pregunta = _buscar_pregunta_o_404(pregunta_id)
+    _exigir_autor(pregunta)
+
     titulo = request.form.get("titulo", "").strip()
     categoria = request.form.get("categoria", "").strip()
-    etiqueta_ids = request.form.getlist("etiqueta_ids", type=int)
+    etiquetas = _parsear_etiquetas(request.form.get("etiquetas", ""))
 
     if not titulo or categoria not in CATEGORIAS_PREDETERMINADAS:
         flash("Título y categoría válida son obligatorios.", "info")
@@ -118,7 +145,7 @@ def update(pregunta_id: int):
         pregunta=pregunta,
         titulo=titulo,
         categoria_nombre=categoria,
-        etiqueta_ids=etiqueta_ids,
+        etiquetas=etiquetas,
     )
     return redirect(url_for("preguntas.detail", pregunta_id=pregunta.id))
 
@@ -126,41 +153,84 @@ def update(pregunta_id: int):
 @preguntas_bp.post("/<int:pregunta_id>/delete")
 def delete(pregunta_id: int):
     pregunta = _buscar_pregunta_o_404(pregunta_id)
+    _exigir_autor(pregunta)
     eliminar_pregunta(pregunta)
     return redirect(url_for("preguntas.index"))
+
+
+@preguntas_bp.post("/<int:pregunta_id>/votos/<string:sentido>")
+def votar(pregunta_id: int, sentido: str):
+    if sentido not in {"positivo", "negativo"}:
+        abort(404)
+
+    pregunta = _buscar_pregunta_o_404(pregunta_id)
+    registrar_voto(
+        votable_id=pregunta.id,
+        usuario_id=g.user.id,
+        positivo=sentido == "positivo",
+    )
+
+    destino = _redireccion_segura(request.form.get("next"))
+    return redirect(destino or url_for("preguntas.index"))
 
 
 @preguntas_bp.post("/<int:pregunta_id>/respuestas")
 def add_respuesta(pregunta_id: int):
     pregunta = _buscar_pregunta_o_404(pregunta_id)
     cuerpo = request.form.get("cuerpo", "").strip()
-    autor_id = request.form.get("autor_id", type=int)
-    subtipo = request.form.get("subtipo", "respuesta_usuario").strip()
-    modelo = request.form.get("modelo", "").strip() or None
 
-    if not cuerpo or not autor_id:
-        flash("La respuesta y el autor son obligatorios.", "info")
+    if not cuerpo:
+        flash("La respuesta es obligatoria.", "info")
         return redirect(url_for("preguntas.detail", pregunta_id=pregunta.id))
 
     crear_respuesta(
         pregunta_id=pregunta.id,
         cuerpo=cuerpo,
-        autor_id=autor_id,
-        subtipo=subtipo,
-        modelo=modelo,
+        autor_id=g.user.id,
     )
     return redirect(url_for("preguntas.detail", pregunta_id=pregunta.id))
+
+
+@preguntas_bp.post(
+    "/<int:pregunta_id>/respuestas/<int:respuesta_id>/votos/<string:sentido>"
+)
+def votar_respuesta(pregunta_id: int, respuesta_id: int, sentido: str):
+    if sentido not in {"positivo", "negativo"}:
+        abort(404)
+
+    pregunta = _buscar_pregunta_o_404(pregunta_id)
+    respuesta = obtener_respuesta(respuesta_id)
+    if respuesta is None or respuesta.pregunta_id != pregunta.id:
+        abort(404)
+
+    registrar_voto(
+        votable_id=respuesta.id,
+        usuario_id=g.user.id,
+        positivo=sentido == "positivo",
+    )
+
+    destino = _redireccion_segura(request.form.get("next"))
+    return redirect(destino or url_for("preguntas.detail", pregunta_id=pregunta.id))
 
 
 @preguntas_bp.post("/<int:pregunta_id>/respuestas/<int:respuesta_id>/accept")
 def accept_respuesta(pregunta_id: int, respuesta_id: int):
     pregunta = _buscar_pregunta_o_404(pregunta_id)
+    _exigir_autor(pregunta)
     marcar_respuesta_aceptada(pregunta, respuesta_id)
     return redirect(url_for("preguntas.detail", pregunta_id=pregunta.id))
 
 
 @preguntas_bp.post("/<int:pregunta_id>/respuestas/<int:respuesta_id>/delete")
 def delete_respuesta(pregunta_id: int, respuesta_id: int):
-    _buscar_pregunta_o_404(pregunta_id)
+    pregunta = _buscar_pregunta_o_404(pregunta_id)
+    respuesta = obtener_respuesta(respuesta_id)
+
+    if respuesta is None or respuesta.pregunta_id != pregunta.id:
+        abort(404)
+
+    if respuesta.autor_id != g.user.id and pregunta.autor_id != g.user.id:
+        abort(403)
+
     eliminar_respuesta(respuesta_id)
     return redirect(url_for("preguntas.detail", pregunta_id=pregunta_id))

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Crear cuenta — My App{% endblock %}
+
+{% block content %}
+  <h1>Crear cuenta</h1>
+
+  {% if error %}
+    <p role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('auth.register') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <div>
+      <label for="nombre">Nombre de usuario</label>
+      <input
+        id="nombre"
+        type="text"
+        name="nombre"
+        value="{{ nombre }}"
+        autocomplete="username"
+        required
+        autofocus
+      >
+    </div>
+
+    <div>
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        name="email"
+        value="{{ email }}"
+        autocomplete="email"
+        required
+      >
+    </div>
+
+    <div>
+      <label for="password">Contraseña</label>
+      <input
+        id="password"
+        type="password"
+        name="password"
+        autocomplete="new-password"
+        minlength="6"
+        required
+      >
+    </div>
+
+    <div>
+      <label for="repetir">Repetir contraseña</label>
+      <input
+        id="repetir"
+        type="password"
+        name="repetir"
+        autocomplete="new-password"
+        minlength="6"
+        required
+      >
+    </div>
+
+    <button type="submit">Crear cuenta</button>
+  </form>
+
+  <p>
+    ¿Ya tenés cuenta?
+    <a href="{{ url_for('auth.login', next=next) }}">Iniciar sesión</a>
+  </p>
+{% endblock %}

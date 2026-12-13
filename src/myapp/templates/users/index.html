@@ -12,6 +12,9 @@
       {% for user in users %}
         <li>
           <a href="{{ url_for('users.detail', user_id=user.id) }}">{{ user.name }}</a>
+          {% if user.email %}
+            <span>&lt;{{ user.email }}&gt;</span>
+          {% endif %}
           {% if user.codigo_usuario %}
             <span>({{ user.codigo_usuario }})</span>
           {% endif %}

@@ -16,7 +16,17 @@
 
 <header>
   <nav>
-    <a href="{{ url_for('users.index') }}">Users</a>
+    {% if g.user %}
+      <a href="{{ url_for('preguntas.index') }}">Preguntas</a>
+      <a href="{{ url_for('users.index') }}">Usuarios</a>
+      <span>Sesión: {{ g.user.name }}</span>
+      <form method="get" action="{{ url_for('auth.cambiar_password') }}">
+        <button type="submit">Cambiar contraseña</button>
+      </form>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <button type="submit">Cerrar sesión</button>
+      </form>
+    {% endif %}
   </nav>
 </header>
 

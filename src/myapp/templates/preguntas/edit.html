@@ -35,23 +35,24 @@
       </select>
     </div>
 
-    {% if etiquetas %}
-      {% set seleccionadas = pregunta.etiquetas | map(attribute='id') | list %}
-      <fieldset>
-        <legend>Etiquetas</legend>
-        {% for etiqueta in etiquetas %}
-          <label>
-            <input
-              type="checkbox"
-              name="etiqueta_ids"
-              value="{{ etiqueta.id }}"
-              {% if etiqueta.id in seleccionadas %}checked{% endif %}
-            >
-            {{ etiqueta.descripcion }}
-          </label>
-        {% endfor %}
-      </fieldset>
-    {% endif %}
+    <div>
+      <label for="etiquetas">Etiquetas (separadas por coma)</label>
+      <input
+        id="etiquetas"
+        type="text"
+        name="etiquetas"
+        value="{{ pregunta.etiquetas | map(attribute='descripcion') | join(', ') }}"
+        placeholder="motor, cocina, reparación"
+        list="etiquetas-existentes"
+      >
+      {% if etiquetas %}
+        <datalist id="etiquetas-existentes">
+          {% for etiqueta in etiquetas %}
+            <option value="{{ etiqueta.descripcion }}"></option>
+          {% endfor %}
+        </datalist>
+      {% endif %}
+    </div>
 
     <button type="submit">Actualizar</button>
   </form>

@@ -1,3 +1,5 @@
+from werkzeug.security import check_password_hash, generate_password_hash
+
 from myapp.extensions import db
 
 
@@ -27,13 +29,31 @@ class Usuario(Autor):
 
     id = db.Column(db.Integer, db.ForeignKey("autores.id"), primary_key=True)
     name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(255), nullable=True)
     # En el diagrama figura como id: char[]; si usás un identificador externo/código
     # además de la PK numérica, podés mapearlo como codigo_usuario:
     codigo_usuario = db.Column(db.String(64), unique=True, nullable=True)
+    password_hash = db.Column(db.String(255), nullable=True)
+
+    __table_args__ = (
+        db.Index("uq_usuarios_email", "email", unique=True),
+    )
 
     __mapper_args__ = {
         "polymorphic_identity": "usuario",
     }
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        if not self.password_hash:
+            return False
+        return check_password_hash(self.password_hash, password)
+
+    @property
+    def has_password(self) -> bool:
+        return bool(self.password_hash)
 
     def __repr__(self) -> str:
         return f"<Usuario id={self.id} name={self.name!r}>"

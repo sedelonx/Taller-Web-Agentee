@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar sesión — My App{% endblock %}
+
+{% block content %}
+  <h1>Iniciar sesión</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul>
+        {% for category, message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <form method="post" action="{{ url_for('users.login_post') }}">
+    <div>
+      <label for="user_id">Usuario</label>
+      <select id="user_id" name="user_id" required>
+        <option value="">Seleccioná un usuario</option>
+        {% for u in users %}
+          <option value="{{ u.id }}">{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="codigo_usuario">Código de usuario</label>
+      <input id="codigo_usuario" type="text" name="codigo_usuario">
+    </div>
+
+    <button type="submit">Ingresar</button>
+  </form>
+
+  <p><a href="{{ url_for('users.index') }}">Volver al listado</a></p>
+{% endblock %}
